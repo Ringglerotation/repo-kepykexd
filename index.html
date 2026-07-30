@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="拍">
+<meta name="theme-color" content="#4d7c5f">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<title>拍 · 摄影工作台</title>
+<style>
+:root{
+  --green:#4d7c5f;--green-dark:#3e6650;--green-light:#e6efe9;
+  --bg:#f4f2ea;--card:#ffffff;--text:#26302a;--muted:#8a938d;
+  --orange:#c07a3c;--red:#c0503c;--radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);overscroll-behavior:none}
+/* 顶栏 */
+header{position:sticky;top:0;z-index:50;background:var(--card);display:flex;align-items:center;gap:12px;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));box-shadow:0 1px 6px rgba(0,0,0,.05)}
+header .menu-btn{font-size:24px;color:#2b6cb0;background:none;border:none;line-height:1}
+header h1{font-size:20px;flex:1}
+.top-btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
+.top-btn.ghost{background:#f2f0e8;color:var(--text);border:1px solid #e2e0d6;margin-right:8px}
+main{padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+/* 抽屉 */
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:98;opacity:0;pointer-events:none;transition:.25s}
+#mask.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:78%;max-width:320px;background:#fff;z-index:99;transform:translateX(-102%);transition:.25s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#drawer.show{transform:none}
+.drawer-head{display:flex;align-items:center;gap:14px;padding:26px 22px;border-bottom:1px solid #eee}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.drawer-head b{font-size:18px;display:block}
+.drawer-head small{color:var(--muted)}
+.nav{flex:1;padding:14px 12px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:12px;font-size:17px;margin-bottom:4px}
+.nav-item.active{background:var(--green);color:#fff}
+.nav-item .ic{width:24px;text-align:center}
+.drawer-foot{padding:10px 12px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #eee}
+.drawer-foot .nav-item{color:var(--muted);font-size:15px;padding:12px 16px}
+/* 卡片 */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:var(--radius);padding:18px}
+.stat .lbl{color:var(--muted);font-size:14px;margin-bottom:8px}
+.stat .val{font-size:30px;font-weight:800;color:var(--green-dark)}
+.stat .val small{font-size:16px;color:var(--muted);font-weight:400}
+.month-bar{display:flex;justify-content:space-between;align-items:center;background:var(--green-light);border-radius:12px;padding:12px 14px;margin:16px 0 10px;font-weight:700}
+.month-bar .r{color:var(--orange);font-size:14px}
+.sch-card{border-left:5px solid var(--green);display:flex;gap:12px}
+.sch-card.done{opacity:.62}
+.chk{width:30px;height:30px;min-width:30px;border:3px solid var(--green-dark);border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.chk.on{background:var(--green);border-color:var(--green)}
+.sch-body{flex:1;min-width:0}
+.sch-title{font-size:17px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.icons button{background:none;border:none;font-size:17px;color:var(--muted);margin-left:10px}
+.meta{color:#555;font-size:14px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.tags{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tag{background:var(--green-light);color:var(--green-dark);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600}
+.tag.money{background:#faeadd;color:var(--orange)}
+.note{background:#f6f4ec;border-radius:10px;padding:9px 12px;margin-top:9px;font-size:14px;color:#444}
+.empty{text-align:center;color:var(--muted);padding:46px 0;font-size:15px}
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-mask.show{display:flex}
+.modal{background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .22s}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 6px;font-size:19px;font-weight:800}
+.modal-head .x{background:none;border:none;font-size:24px;color:var(--muted)}
+.modal-body{overflow-y:auto;padding:12px 20px;-webkit-overflow-scrolling:touch}
+.modal-foot{display:flex;gap:10px;padding:12px 20px calc(16px + env(safe-area-inset-bottom));justify-content:flex-end;border-top:1px solid #f0f0f0}
+.btn{border:none;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700}
+.btn.plain{background:#fff;border:1px solid #ddd;color:var(--text)}
+.btn.green{background:var(--green);color:#fff}
+.btn.red{background:#fff;border:1px solid #eee;color:var(--red)}
+label.f{display:block;font-size:14px;color:#555;margin:13px 0 6px;font-weight:600}
+input.f,select.f,textarea.f{width:100%;background:#f7f5ee;border:1px solid #e7e4d9;border-radius:12px;padding:12px;font-size:16px;color:var(--text)}
+textarea.f{min-height:74px;resize:vertical}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+/* 策划 */
+.plan-card{padding:0;overflow:hidden}
+.plan-cover{width:100%;height:190px;object-fit:cover;display:block;background:#e8e5da}
+.plan-info{padding:14px 16px}
+.plan-title{font-weight:800;font-size:17px}
+.plan-sub{color:var(--muted);font-size:14px;margin-top:4px}
+.param-box{background:#f6f4ec;border-radius:12px;padding:13px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;line-height:2;white-space:pre-wrap;margin-top:8px}
+.sec-t{font-weight:800;margin:16px 0 8px;font-size:15px;color:var(--green-dark)}
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ref-item{position:relative;border-radius:10px;overflow:hidden;background:#eee}
+.ref-item img{width:100%;height:110px;object-fit:cover;display:block}
+.ref-item .cap{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.5);color:#fff;text-align:center;font-size:12px;padding:3px}
+.ref-item .del{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.5);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:12px}
+.add-ref{border:2px dashed #cfcabb;border-radius:10px;height:110px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+/* 记账 */
+.dev-row{margin:12px 0}
+.dev-row .t{display:flex;justify-content:space-between;font-size:16px;margin-bottom:7px}
+.dev-row .t b{font-weight:800}.dev-row .t small{color:var(--muted);font-weight:400;margin-left:6px}
+.dev-row .t .amt{color:var(--orange);font-weight:800}
+.bar{height:10px;border-radius:6px;background:#e9ede9;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green-dark),var(--green));border-radius:6px}
+.inc-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f1efe7}
+.inc-item:last-child{border:none}
+.inc-item .d{color:var(--muted);font-size:13.5px;min-width:86px}
+.inc-item .desc{flex:1;font-size:15.5px}
+.inc-item .desc small{display:block;color:var(--muted);margin-top:4px}
+.inc-item .amt{color:var(--orange);font-weight:800;font-size:17px;white-space:nowrap}
+/* 复盘 */
+.rev-card{border-left:5px solid var(--orange)}
+.rev-title{font-size:17px;font-weight:800}
+.rev-sec{margin-top:12px}
+.rev-sec .h{color:var(--green-dark);font-weight:800;font-size:14.5px}
+.rev-sec p{margin-top:5px;font-size:15.5px;line-height:1.65;color:#333}
+.card-actions{display:flex;justify-content:flex-end;gap:16px;margin-top:10px}
+.card-actions button{background:none;border:none;font-size:18px;color:var(--muted)}
+/* 富士参数 */
+.fp-card{border-top:5px solid var(--green-dark)}
+.fp-name{font-size:18px;font-weight:800;margin-bottom:10px}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:14.5px}
+.fp-grid span{color:var(--muted)}.fp-grid b{color:var(--text)}
+/* 灵感 */
+.insp-card{border-left:5px solid #7c9a4d}
+canvas{width:100%;height:220px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(30,40,33,.9);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;z-index:999;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
+  <h1 id="pageTitle">摄影日程</h1>
+  <span id="headBtns"></span>
+</header>
+<main id="main"></main>
+
+<div id="mask" onclick="toggleDrawer(false)"></div>
+<aside id="drawer">
+  <div class="drawer-head">
+    <div class="avatar">拍</div>
+    <div><b>拍</b><small>拍摄工作台</small></div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="drawer-foot">
+    <div class="nav-item" onclick="exportData()"><span class="ic">⬇️</span>导出数据</div>
+    <div class="nav-item" onclick="document.getElementById('impFile').click()"><span class="ic">⬆️</span>导入数据</div>
+    <input type="file" id="impFile" accept=".json,application/json" hidden onchange="importData(this)">
+  </div>
+</aside>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head"><span id="mTitle"></span><button class="x" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-foot" id="mFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据 ============ */
+const LS='pai_workbench_v1';
+let DB=load();
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(LS));if(d&&d.schedules)return d}catch(e){}
+  return {schedules:[],plans:[],incomes:[],reviews:[],params:[],ideas:[]};
+}
+function save(){localStorage.setItem(LS,JSON.stringify(DB))}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1800)}
+
+/* ============ 路由 ============ */
+const PAGES=[
+  {id:'schedule',name:'摄影日程',ic:'📅'},
+  {id:'idea',name:'拍摄灵感',ic:'⭐'},
+  {id:'plan',name:'拍摄策划',ic:'📝'},
+  {id:'income',name:'收入记账',ic:'💲'},
+  {id:'review',name:'内容复盘',ic:'💬'},
+  {id:'param',name:'富士参数',ic:'📷'},
+];
+let cur='schedule';
+function renderNav(){
+  document.getElementById('nav').innerHTML=PAGES.map(p=>
+    `<div class="nav-item ${p.id===cur?'active':''}" onclick="go('${p.id}')"><span class="ic">${p.ic}</span>${p.name}</div>`).join('');
+}
+function go(id){cur=id;toggleDrawer(false);render()}
+function toggleDrawer(show){
+  document.getElementById('drawer').classList.toggle('show',show);
+  document.getElementById('mask').classList.toggle('show',show);
+}
+function render(){
+  renderNav();
+  const p=PAGES.find(x=>x.id===cur);
+  document.getElementById('pageTitle').textContent=p.name;
+  const hb=document.getElementById('headBtns');
+  const M=document.getElementById('main');
+  if(cur==='schedule'){hb.innerHTML=`<button class="top-btn" onclick="schForm()">＋ 新建日程</button>`;M.innerHTML=schPage()}
+  if(cur==='idea'){hb.innerHTML=`<button class="top-btn" onclick="ideaForm()">＋ 新建灵感</button>`;M.innerHTML=ideaPage()}
+  if(cur==='plan'){hb.innerHTML=`<button class="top-btn ghost" onclick="genTheme()">🤖 主题生成</button><button class="top-btn" onclick="planForm()">＋ 手动新建</button>`;M.innerHTML=planPage()}
+  if(cur==='income'){hb.innerHTML=`<button class="top-btn" onclick="incForm()">＋ 手动记一笔</button>`;M.innerHTML=incPage();drawChart()}
+  if(cur==='review'){hb.innerHTML=`<button class="top-btn" onclick="revForm()">＋ 新建日记</button>`;M.innerHTML=revPage()}
+  if(cur==='param'){hb.innerHTML=`<button class="top-btn" onclick="fpForm()">＋ 新建参数</button>`;M.innerHTML=fpPage()}
+}
+
+/* ============ 弹窗 ============ */
+function openModal(title,body,foot){
+  document.getElementById('mTitle').innerHTML=title;
+  document.getElementById('mBody').innerHTML=body;
+  document.getElementById('mFoot').innerHTML=foot;
+  document.getElementById('modalMask').classList.add('show');
+}
+function closeModal(){document.getElementById('modalMask').classList.remove('show')}
+document.getElementById('modalMask').addEventListener('click',e=>{if(e.target.id==='modalMask')closeModal()});
+const gv=id=>document.getElementById(id)?document.getElementById(id).value.trim():'';
+
+/* ============ 摄影日程 ============ */
+function schPage(){
+  const list=[...DB.schedules].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const total=list.length,done=list.filter(s=>s.done).length;
+  const incomeSum=DB.incomes.reduce((s,i)=>s+(+i.amount||0),0);
+  let html=`<div class="stat-row">
+    <div class="stat"><div class="lbl">总日程</div><div class="val">${total} <small>条</small></div></div>
+    <div class="stat"><div class="lbl">已完成</div><div class="val">${done}<small> /${total}</small></div></div>
+  </div>
+  <div class="stat" style="margin-bottom:14px"><div class="lbl">累计收入</div><div class="val">¥${incomeSum}</div></div>`;
+  if(!list.length)return html+`<div class="empty">暂无日程，点右上角「＋ 新建日程」</div>`;
+  const groups={};
+  list.forEach(s=>{const k=(s.date||'').slice(0,7)||'未定日期';(groups[k]=groups[k]||[]).push(s)});
+  Object.keys(groups).sort().reverse().forEach(k=>{
+    const g=groups[k];
+    const gd=g.filter(s=>s.done);
+    const gInc=gd.reduce((s,x)=>s+(+x.price||0),0);
+    const label=k==='未定日期'?k:`${+k.slice(5,7)}月 ${k.slice(0,4)}`;
+    html+=`<div class="month-bar"><span>📅 ${label}</span><span class="r">💰 ¥${gInc} · ${gd.length}/${g.length} 单</span></div>`;
+    g.forEach(s=>{html+=schCard(s)});
+  });
+  return html;
+}
+function schCard(s){
+  return `<div class="card sch-card ${s.done?'done':''}">
+    <div class="chk ${s.done?'on':''}" onclick="schToggle('${s.id}')">${s.done?'✓':''}</div>
+    <div class="sch-body">
+      <div class="sch-title"><span>${esc(s.title)}</span>
+        <span class="icons"><button onclick="schForm('${s.id}')">✏️</button><button onclick="schDel('${s.id}')">🗑️</button></span></div>
+      <div class="meta">
+        ${s.date?`<span>📅 ${s.date}</span>`:''}${s.time?`<span>⏰ ${s.time}</span>`:''}${s.camera?`<span>📷 ${esc(s.camera)}</span>`:''}
+      </div>
+      <div class="tags">${s.type?`<span class="tag">${esc(s.type)}</span>`:''}${s.price?`<span class="tag money">¥${s.price}</span>`:''}</div>
+      ${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}
+    </div></div>`;
+}
+function schForm(id){
+  const s=DB.schedules.find(x=>x.id===id)||{};
+  openModal(id?'编辑日程':'新建日程',`
+    <label class="f">标题（客户 · 主题）</label><input class="f" id="f_title" value="${esc(s.title)}" placeholder="如：妮莎 · 胶片复古">
+    <div class="grid2"><div><label class="f">日期</label><input class="f" id="f_date" type="date" value="${s.date||''}"></div>
+    <div><label class="f">时间</label><input class="f" id="f_time" type="time" value="${s.time||''}"></div></div>
+    <div class="grid2"><div><label class="f">相机设备</label><input class="f" id="f_camera" value="${esc(s.camera)}" placeholder="如：xt50"></div>
+    <div><label class="f">价格（¥）</label><input class="f" id="f_price" type="number" inputmode="decimal" value="${s.price||''}"></div></div>
+    <label class="f">拍摄类型</label><input class="f" id="f_type" value="${esc(s.type)}" placeholder="如：情侣写真 / 胶片复古">
+    <label class="f">备注</label><textarea class="f" id="f_note" placeholder="如：东湖大李村，想拍光影">${esc(s.note)}</textarea>`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="schSave('${id||''}')">保存</button>`);
+}
+function schSave(id){
+  const title=gv('f_title');if(!title)return toast('请填写标题');
+  const data={title,date:gv('f_date'),time:gv('f_time'),camera:gv('f_camera'),price:gv('f_price'),type:gv('f_type'),note:gv('f_note')};
+  if(id){Object.assign(DB.schedules.find(x=>x.id===id),data)}
+  else DB.schedules.unshift({id:uid(),done:false,...data});
+  save();closeModal();render();toast('已保存');
+}
+function schDel(id){if(!confirm('删除这条日程？'))return;DB.schedules=DB.schedules.filter(x=>x.id!==id);save();render()}
+function schToggle(id){
+  const s=DB.schedules.find(x=>x.id===id);s.done=!s.done;
+  if(s.done&&+s.price>0&&!DB.incomes.some(i=>i.fromSchedule===id)){
+    DB.incomes.unshift({id:uid(),fromSchedule:id,date:s.date||today(),desc:`摄影：${s.title}`,device:s.camera||'',amount:+s.price});
+    toast('已完成，收入已自动记账 ✓');
+  }else if(!s.done){
+    DB.incomes=DB.incomes.filter(i=>i.fromSchedule!==id);
+  }
+  save();render();
+}
+const today=()=>new Date().toISOString().slice(0,10);
+
+/* ============ 拍摄灵感 ============ */
+function ideaPage(){
+  if(!DB.ideas.length)return `<div class="empty">暂无灵感，把闪现的想法记下来吧 ✨</div>`;
+  return DB.ideas.map(i=>`<div class="card insp-card">
+    <div class="rev-title">⭐ ${esc(i.title)}</div>
+    ${i.date?`<div class="plan-sub">📅 ${i.date}</div>`:''}
+    ${i.content?`<div class="rev-sec"><p>${esc(i.content)}</p></div>`:''}
+    ${i.tags?`<div class="tags">${i.tags.split(/[,，\s]+/).filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="card-actions"><button onclick="ideaForm('${i.id}')">✏️</button><button onclick="ideaDel('${i.id}')">🗑️</button></div>
+  </div>`).join('');
+}
+function ideaForm(id){
+  const i=DB.ideas.find(x=>x.id===id)||{};
+  openModal(id?'编辑灵感':'新建灵感',`
+    <label class="f">灵感标题</label><input class="f" id="f_title" value="${esc(i.title)}" placeholder="如：雨后玻璃反光人像">
+    <label class="f">灵感描述</label><textarea class="f" id="f_content" placeholder="场景 / 光线 / 构图想法…">${esc(i.content)}</textarea>
+    <label class="f">标签（空格或逗号分隔）</label><input class="f" id="f_tags" value="${esc(i.tags)}" placeholder="如：胶片 逆光 街拍">`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="ideaSave('${id||''}')">保存</button>`);
+}
+function ideaSave(id){
+  const title=gv('f_title');if(!title)return toast('请填写标题');
+  const data={title,content:gv('f_content'),tags:gv('f_tags')};
+  if(id)Object.assign(DB.ideas.find(x=>x.id===id),data);
+  else DB.ideas.unshift({id:uid(),date:today(),...data});
+  save();closeModal();render();toast('已保存');
+}
+function ideaDel(id){if(!confirm('删除这条灵感？'))return;DB.ideas=DB.ideas.filter(x=>x.id!==id);save();render()}
+
+/* ============ 拍摄策划 ============ */
+let refTmp=[];
+function planPage(){
+  if(!DB.plans.length)return `<div class="empty">暂无策划，点「🤖 主题生成」或「＋ 手动新建」</div>`;
+  return DB.plans.map(p=>`<div class="card plan-card" onclick="planDetail('${p.id}')">
+    ${p.refs&&p.refs[0]?`<img class="plan-cover" src="${p.refs[0].img}">`:''}
+    <div class="plan-info">
+      <div class="plan-title">🎬 ${esc(p.title)}</div>
+      <div class="plan-sub">${esc(p.style||'')}${p.date?' · '+p.date:''}</div>
+    </div></div>`).join('');
+}
+function planDetail(id){
+  const p=DB.plans.find(x=>x.id===id);if(!p)return;
+  openModal(`🎬 ${esc(p.title)}`,`
+    ${p.style||p.date?`<div class="plan-sub">${esc(p.style||'')}${p.date?' · '+p.date:''}</div>`:''}
+    ${p.idea?`<div class="sec-t">💡 拍摄思路</div><p style="line-height:1.7">${esc(p.idea)}</p>`:''}
+    ${p.params?`<div class="sec-t">📷 富士参数</div><div class="param-box">${esc(p.params)}</div>`:''}
+    ${p.refs&&p.refs.length?`<div class="sec-t">🖼️ 景别参考图</div><div class="ref-grid">${p.refs.map(r=>`<div class="ref-item"><img src="${r.img}"><div class="cap">${esc(r.cap||'参考')}</div></div>`).join('')}</div>`:''}`,
+    `<button class="btn plain" onclick="closeModal()">关闭</button>
+     <button class="btn green" onclick="planForm('${p.id}')">✏️ 编辑</button>
+     <button class="btn red" onclick="planDel('${p.id}')">🗑️ 删除</button>`);
+}
+function planForm(id){
+  const p=DB.plans.find(x=>x.id===id)||{};
+  refTmp=(p.refs||[]).map(r=>({...r}));
+  openModal(id?'编辑策划':'新建策划',`
+    <label class="f">主题名称</label><input class="f" id="f_title" value="${esc(p.title)}" placeholder="如：赫尔农场全家福">
+    <div class="grid2"><div><label class="f">风格</label><input class="f" id="f_style" value="${esc(p.style)}" placeholder="如：日系清新"></div>
+    <div><label class="f">日期</label><input class="f" id="f_date" type="date" value="${p.date||''}"></div></div>
+    <label class="f">拍摄思路</label><textarea class="f" id="f_idea">${esc(p.idea)}</textarea>
+    <label class="f">富士参数</label><textarea class="f" id="f_params" style="min-height:110px;font-family:ui-monospace,Menlo,monospace" placeholder="胶片模拟: Classic Chrome&#10;白平衡: 日光 R+1 B-2&#10;动态范围: DR400 …">${esc(p.params)}</textarea>
+    <div class="sec-t">🖼️ 景别参考图</div>
+    <div class="ref-grid" id="refGrid"></div>
+    <input type="file" id="refFile" accept="image/*" hidden onchange="refAdd(this)">`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="planSave('${id||''}')">保存策划</button>`);
+  refRender();
+}
+function refRender(){
+  const g=document.getElementById('refGrid');if(!g)return;
+  g.innerHTML=refTmp.map((r,i)=>`<div class="ref-item"><img src="${r.img}">
+    <div class="cap" onclick="refCap(${i})">${esc(r.cap||'点此改标签')}</div>
+    <button class="del" onclick="refTmp.splice(${i},1);refRender()">✕</button></div>`).join('')
+    +`<div class="add-ref" onclick="document.getElementById('refFile').click()">＋ 添加参考图</div>`;
+}
+function refCap(i){const c=prompt('景别标签（如：远景 / 中景 / 特写）',refTmp[i].cap||'');if(c!==null){refTmp[i].cap=c.trim();refRender()}}
+function refAdd(inp){
+  const file=inp.files[0];if(!file)return;inp.value='';
+  const img=new Image(),rd=new FileReader();
+  rd.onload=()=>{img.onload=()=>{
+    const c=document.createElement('canvas');const max=900;
+    let w=img.width,h=img.height;if(w>max){h=h*max/w;w=max}
+    c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    refTmp.push({img:c.toDataURL('image/jpeg',.78),cap:'远景'});refRender();
+  };img.src=rd.result};
+  rd.readAsDataURL(file);
+}
+function planSave(id){
+  const title=gv('f_title');if(!title)return toast('请填写主题名称');
+  const data={title,style:gv('f_style'),date:gv('f_date'),idea:gv('f_idea'),params:gv('f_params'),refs:refTmp};
+  if(id)Object.assign(DB.plans.find(x=>x.id===id),data);
+  else DB.plans.unshift({id:uid(),...data});
+  save();closeModal();render();toast('已保存');
+}
+function planDel(id){if(!confirm('删除这条策划？'))return;DB.plans=DB.plans.filter(x=>x.id!==id);save();closeModal();render()}
+/* 主题生成器（离线随机组合） */
+const G_SCENE=['公园草地','老街巷子','江边日落','咖啡馆窗边','农场花田','天台黄昏','校园操场','海边礁石','树林光斑','夜市霓虹'];
+const G_STYLE=['日系清新','胶片复古','法式浪漫','港风夜色','森系自然','极简高级感','午后暖调','黑白情绪'];
+const G_SUBJ=['情侣写真','个人写真','全家福','闺蜜合拍','亲子写真','宠物同框'];
+const G_FILM=['Classic Chrome','Classic Neg','PROVIA','ASTIA','Eterna','Nostalgic Neg'];
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function genTheme(){
+  const scene=pick(G_SCENE),style=pick(G_STYLE),subj=pick(G_SUBJ),film=pick(G_FILM);
+  const p={id:uid(),title:`${scene}${subj}`,style,date:today(),
+    idea:`以「${style}」为基调，在${scene}取景拍${subj}。建议黄金时段前后一小时进场，先拍远景交代环境，再补中景互动与特写细节。`,
+    params:`胶片模拟: ${film}\n白平衡: 日光 R+${1+Math.floor(Math.random()*2)} B-${1+Math.floor(Math.random()*2)}\n动态范围: DR400\n锐度: +1\n高光: -1  阴影: +1\nISO: ${pick([160,200,400])}  光圈: f/${pick(['1.8','2.0','2.8'])}  快门: 1/${pick([250,500,1000])}`,refs:[]};
+  DB.plans.unshift(p);save();render();toast('🤖 已生成主题：'+p.title);
+}
+
+/* ============ 收入记账 ============ */
+function incPage(){
+  const list=[...DB.incomes].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  /* 设备统计 */
+  const dev={};list.forEach(i=>{const k=i.device||'未填设备';dev[k]=dev[k]||{n:0,amt:0};dev[k].n++;dev[k].amt+=+i.amount||0});
+  const devArr=Object.entries(dev).sort((a,b)=>b[1].amt-a[1].amt);
+  const maxAmt=devArr.length?devArr[0][1].amt:1;
+  let html=`<div class="card"><canvas id="incChart"></canvas></div>`;
+  html+=`<div class="card"><div class="sec-t" style="margin-top:0">📷 按设备统计收入</div>`;
+  html+=devArr.length?devArr.map(([k,v])=>`<div class="dev-row"><div class="t"><span><b>${esc(k)}</b><small>${v.n}单</small></span><span class="amt">¥${v.amt}</span></div><div class="bar"><i style="width:${Math.max(6,v.amt/maxAmt*100)}%"></i></div></div>`).join(''):`<div class="empty" style="padding:18px 0">暂无数据</div>`;
+  html+=`</div><div class="card"><div class="sec-t" style="margin-top:0">💰 收入明细</div>`;
+  html+=list.length?list.map(i=>`<div class="inc-item"><span class="d">${i.date||''}</span>
+    <span class="desc">${esc(i.desc)}${i.device?`<small>📷 ${esc(i.device)}</small>`:''}</span>
+    <span class="amt">+¥${i.amount}</span><button style="background:none;border:none;color:var(--muted);font-size:17px" onclick="incDel('${i.id}')">🗑️</button></div>`).join(''):`<div class="empty" style="padding:18px 0">暂无收入记录</div>`;
+  return html+`</div>`;
+}
+function drawChart(){
+  const cv=document.getElementById('incChart');if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth,H=220;cv.width=W*dpr;cv.height=H*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  /* 最近6个月 */
+  const months=[];const d=new Date();d.setDate(1);
+  for(let i=5;i>=0;i--){const t=new Date(d.getFullYear(),d.getMonth()-i,1);months.push(t.toISOString().slice(0,7))}
+  const vals=months.map(m=>DB.incomes.filter(i=>(i.date||'').startsWith(m)).reduce((s,i)=>s+(+i.amount||0),0));
+  const max=Math.max(...vals,1);
+  const padL=14,padR=20,padT=28,padB=34;
+  const x=i=>padL+(W-padL-padR)*i/(months.length-1);
+  const y=v=>padT+(H-padT-padB)*(1-v/max);
+  /* 面积 */
+  ctx.beginPath();ctx.moveTo(x(0),H-padB);
+  vals.forEach((v,i)=>ctx.lineTo(x(i),y(v)));
+  ctx.lineTo(x(vals.length-1),H-padB);ctx.closePath();
+  ctx.fillStyle='rgba(77,124,95,.12)';ctx.fill();
+  /* 折线 */
+  ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+  ctx.strokeStyle='#3e6650';ctx.lineWidth=2.5;ctx.stroke();
+  /* 点+数值 */
+  ctx.font='11px sans-serif';
+  vals.forEach((v,i)=>{
+    ctx.beginPath();ctx.arc(x(i),y(v),4.5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#3e6650';ctx.lineWidth=2;ctx.stroke();
+    if(v>0){ctx.fillStyle='#26302a';ctx.textAlign='center';ctx.fillText(v,x(i),y(v)-9)}
+    ctx.fillStyle='#8a938d';ctx.textAlign='center';ctx.fillText(+months[i].slice(5)+'月',x(i),H-12);
+  });
+}
+function incForm(){
+  openModal('手动记一笔',`
+    <label class="f">收入说明</label><input class="f" id="f_desc" placeholder="如：摄影：mmm - 亲子写真">
+    <div class="grid2"><div><label class="f">日期</label><input class="f" id="f_date" type="date" value="${today()}"></div>
+    <div><label class="f">金额（¥）</label><input class="f" id="f_amount" type="number" inputmode="decimal"></div></div>
+    <label class="f">设备</label><input class="f" id="f_device" placeholder="如：富士xt50">`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="incSave()">保存</button>`);
+}
+function incSave(){
+  const desc=gv('f_desc'),amount=+gv('f_amount');
+  if(!desc)return toast('请填写收入说明');
+  if(!(amount>0))return toast('请填写金额');
+  DB.incomes.unshift({id:uid(),date:gv('f_date')||today(),desc,device:gv('f_device'),amount});
+  save();closeModal();render();toast('已记账');
+}
+function incDel(id){if(!confirm('删除这条收入记录？'))return;DB.incomes=DB.incomes.filter(x=>x.id!==id);save();render()}
+
+/* ============ 内容复盘 ============ */
+function revPage(){
+  const list=[...DB.reviews].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(!list.length)return `<div class="empty">暂无复盘日记，拍完记录一下收获吧 📷</div>`;
+  return list.map(r=>`<div class="card rev-card">
+    <div class="rev-title">📷 ${esc(r.title)}</div>
+    <div class="meta" style="margin-top:8px">${r.date?`<span>📅 ${r.date}</span>`:''}${r.place?`<span>📍 ${esc(r.place)}</span>`:''}${r.weather?`<span>⛅ ${esc(r.weather)}</span>`:''}</div>
+    ${r.gain?`<div class="rev-sec"><div class="h">🎯 摄影收获</div><p>${esc(r.gain)}</p></div>`:''}
+    ${r.feel?`<div class="rev-sec"><div class="h">💭 摄影感想</div><p>${esc(r.feel)}</p></div>`:''}
+    ${r.next?`<div class="rev-sec"><div class="h">📈 下次提升建议</div><p>${esc(r.next)}</p></div>`:''}
+    <div class="card-actions"><button onclick="revForm('${r.id}')">✏️</button><button onclick="revDel('${r.id}')">🗑️</button></div>
+  </div>`).join('');
+}
+function revForm(id){
+  const r=DB.reviews.find(x=>x.id===id)||{};
+  openModal(id?'编辑日记':'新建日记',`
+    <label class="f">标题</label><input class="f" id="f_title" value="${esc(r.title)}" placeholder="如：公园人像练习">
+    <div class="grid2"><div><label class="f">日期</label><input class="f" id="f_date" type="date" value="${r.date||today()}"></div>
+    <div><label class="f">天气</label><input class="f" id="f_weather" value="${esc(r.weather)}" placeholder="如：晴"></div></div>
+    <label class="f">地点</label><input class="f" id="f_place" value="${esc(r.place)}" placeholder="如：中山公园">
+    <label class="f">🎯 摄影收获</label><textarea class="f" id="f_gain">${esc(r.gain)}</textarea>
+    <label class="f">💭 摄影感想</label><textarea class="f" id="f_feel">${esc(r.feel)}</textarea>
+    <label class="f">📈 下次提升建议</label><textarea class="f" id="f_next">${esc(r.next)}</textarea>`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="revSave('${id||''}')">保存</button>`);
+}
+function revSave(id){
+  const title=gv('f_title');if(!title)return toast('请填写标题');
+  const data={title,date:gv('f_date'),weather:gv('f_weather'),place:gv('f_place'),gain:gv('f_gain'),feel:gv('f_feel'),next:gv('f_next')};
+  if(id)Object.assign(DB.reviews.find(x=>x.id===id),data);
+  else DB.reviews.unshift({id:uid(),...data});
+  save();closeModal();render();toast('已保存');
+}
+function revDel(id){if(!confirm('删除这篇日记？'))return;DB.reviews=DB.reviews.filter(x=>x.id!==id);save();render()}
+
+/* ============ 富士参数 ============ */
+const FILMS=['Provia','Velvia','Astia','Classic Chrome','Classic Neg','Nostalgic Neg','PRO Neg. Hi','PRO Neg. Std','Eterna','Eterna Bleach Bypass','Acros','Monochrome','Reala Ace'];
+const WBS=['Auto','日光','阴天','荧光灯1','荧光灯2','荧光灯3','白炽灯','水下','色温K'];
+function fpPage(){
+  if(!DB.params.length)return `<div class="empty">暂无参数配方，点右上角「＋ 新建参数」</div>`;
+  return DB.params.map(p=>`<div class="card fp-card">
+    <div class="fp-name">🎨 ${esc(p.name)}</div>
+    <div class="fp-grid">
+      <div><span>胶片模拟: </span><b>${esc(p.film)}</b></div><div><span>动态范围: </span><b>${esc(p.dr)}</b></div>
+      <div><span>白平衡: </span><b>${esc(p.wb)}</b></div><div><span>偏移: </span><b>${esc(p.shift||'—')}</b></div>
+      <div><span>高光: </span><b>${p.hl}</b></div><div><span>阴影: </span><b>${p.sh}</b></div>
+      <div><span>色彩: </span><b>${p.color}</b></div><div><span>锐度: </span><b>${p.sharp}</b></div>
+      ${p.nr!==undefined?`<div><span>降噪: </span><b>${p.nr}</b></div>`:''}${p.grain?`<div><span>颗粒: </span><b>${esc(p.grain)}</b></div>`:''}
+    </div>
+    <div class="card-actions"><button onclick="fpForm('${p.id}')">✏️</button><button onclick="fpDel('${p.id}')">🗑️</button></div>
+  </div>`).join('');
+}
+function slider(id,label,val){
+  return `<label class="f">${label} <span id="${id}_v" style="color:var(--green-dark)">${val}</span></label>
+  <div class="range-row"><input type="range" id="${id}" min="-4" max="4" step="1" value="${val}" oninput="document.getElementById('${id}_v').textContent=this.value"></div>`;
+}
+function fpForm(id){
+  const p=DB.params.find(x=>x.id===id)||{film:'Classic Chrome',dr:'DR400',wb:'Auto',hl:0,sh:0,color:0,sharp:0,nr:0};
+  openModal(id?'编辑富士参数':'新建富士参数',`
+    <label class="f">配方名称</label><input class="f" id="f_name" value="${esc(p.name)}" placeholder="如：街拍胶片感 · Classic Chrome">
+    <label class="f">胶片模拟</label><select class="f" id="f_film">${FILMS.map(f=>`<option ${f===p.film?'selected':''}>${f}</option>`).join('')}</select>
+    <label class="f">动态范围</label><select class="f" id="f_dr">${['DR100','DR200','DR400','DR-Auto'].map(d=>`<option ${d===p.dr?'selected':''}>${d}</option>`).join('')}</select>
+    <label class="f">白平衡</label><select class="f" id="f_wb">${WBS.map(w=>`<option ${w===p.wb?'selected':''}>${w}</option>`).join('')}</select>
+    <label class="f">白平衡偏移</label><input class="f" id="f_shift" value="${esc(p.shift)}" placeholder="如：R+2 B-1">
+    ${slider('f_hl','高光 Tone',p.hl||0)}
+    ${slider('f_sh','阴影 Tone',p.sh||0)}
+    ${slider('f_color','色彩',p.color||0)}
+    ${slider('f_sharp','锐度',p.sharp||0)}
+    ${slider('f_nr','降噪',p.nr||0)}
+    <label class="f">颗粒效果</label><select class="f" id="f_grain">${['关','弱','强'].map(g=>`<option ${g===(p.grain||'关')?'selected':''}>${g}</option>`).join('')}</select>`,
+    `<button class="btn plain" onclick="closeModal()">取消</button><button class="btn green" onclick="fpSave('${id||''}')">保存参数</button>`);
+}
+function fpSave(id){
+  const name=gv('f_name');if(!name)return toast('请填写配方名称');
+  const data={name,film:gv('f_film'),dr:gv('f_dr'),wb:gv('f_wb'),shift:gv('f_shift'),
+    hl:+gv('f_hl'),sh:+gv('f_sh'),color:+gv('f_color'),sharp:+gv('f_sharp'),nr:+gv('f_nr'),grain:gv('f_grain')};
+  if(id)Object.assign(DB.params.find(x=>x.id===id),data);
+  else DB.params.unshift({id:uid(),...data});
+  save();closeModal();render();toast('已保存');
+}
+function fpDel(id){if(!confirm('删除这条参数？'))return;DB.params=DB.params.filter(x=>x.id!==id);save();render()}
+
+/* ============ 导入导出 ============ */
+function exportData(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`拍_数据备份_${today()}.json`;a.click();
+  toggleDrawer(false);toast('已导出数据文件');
+}
+function importData(inp){
+  const f=inp.files[0];if(!f)return;inp.value='';
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const d=JSON.parse(rd.result);
+    if(!d.schedules)throw 0;
+    DB=Object.assign({schedules:[],plans:[],incomes:[],reviews:[],params:[],ideas:[]},d);
+    save();toggleDrawer(false);render();toast('导入成功');
+  }catch(e){toast('文件格式不正确')}};
+  rd.readAsText(f);
+}
+render();
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
